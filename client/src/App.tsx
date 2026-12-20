@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { Toaster } from '@/components/ui/Toaster';
+import { AcceptInvitePage } from '@/pages/AcceptInvitePage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { IdeWorkspacePage } from '@/pages/IdeWorkspacePage';
 import { LandingPage } from '@/pages/LandingPage';
@@ -35,7 +36,7 @@ export function AppRoutes() {
         <Route path="/settings" element={<PlaceholderPage title="User Settings" />} />
       </Route>
 
-      <Route path="/invite/:token" element={<PlaceholderPage title="Workspace Invitation" />} />
+      <Route path="/invite/:token" element={<AcceptInvitePage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

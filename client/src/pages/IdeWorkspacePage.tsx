@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -9,16 +9,21 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
+import type * as monacoNs from 'monaco-editor';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { LanguageBadge } from '@/components/ui/LanguageBadge';
 import { Logo } from '@/components/ui/Logo';
+import { CollaboratorsPresence } from '@/features/collaboration/CollaboratorsPresence';
+import { ShareWorkspaceModal } from '@/features/collaboration/ShareWorkspaceModal';
+import { useWorkspaceSocket } from '@/features/collaboration/useWorkspaceSocket';
+import { bindYjsCollaboration } from '@/features/collaboration/yjsMonacoBinder';
 import { CodeEditorPane } from '@/features/editor/CodeEditorPane';
 import { TerminalPanel } from '@/features/execution/TerminalPanel';
 import { FileExplorer } from '@/features/files/FileExplorer';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useIdeStore } from '@/store/useIdeStore';
-import type { EditorTheme, SupportedLanguage } from '@/types';
+import type { EditorTheme, SupportedLanguage, WorkspaceFile } from '@/types';
 
 const RUNNABLE_MAP: Record<string, SupportedLanguage | 'html'> = {
   javascript: 'javascript',
@@ -28,9 +33,27 @@ const RUNNABLE_MAP: Record<string, SupportedLanguage | 'html'> = {
   html: 'html',
 };
 
+const COLOR_POOL = [
+  '#6366F1',
+  '#22C55E',
+  '#F59E0B',
+  '#EC4899',
+  '#06B6D4',
+  '#A855F7',
+];
+
+function deterministicColor(id: string): string {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  }
+  return COLOR_POOL[hash % COLOR_POOL.length];
+}
+
 export function IdeWorkspacePage() {
   const { projectId } = useParams<{ projectId: string }>();
   const user = useAuthStore((s) => s.user);
+  const accessToken = useAuthStore((s) => s.accessToken);
 
   const {
     project,
@@ -41,8 +64,12 @@ export function IdeWorkspacePage() {
     isExecuting,
     loadWorkspace,
     resetWorkspace,
+    updateLocalFileContent,
     runCode,
   } = useIdeStore();
+
+  const { collaborators, connected, emitTreeChanged, emitCursorUpdate } =
+    useWorkspaceSocket(projectId);
 
   const [editorTheme, setEditorTheme] = useState<EditorTheme>(
     user?.preferences?.editorTheme || 'codespace-dark'
@@ -50,6 +77,7 @@ export function IdeWorkspacePage() {
   const [fontSize, setFontSize] = useState<number>(user?.preferences?.fontSize || 14);
   const [showQuickSettings, setShowQuickSettings] = useState(false);
   const [mobileExplorerOpen, setMobileExplorerOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => {
     if (projectId) {
@@ -59,6 +87,37 @@ export function IdeWorkspacePage() {
       resetWorkspace();
     };
   }, [projectId, loadWorkspace, resetWorkspace]);
+
+  const handleBindCollaboration = useCallback(
+    (editor: monacoNs.editor.IStandaloneCodeEditor, file: WorkspaceFile) => {
+      if (!projectId || !accessToken || !user) return;
+      const myColor =
+        collaborators.find((c) => c.userId === user._id)?.color ||
+        deterministicColor(user._id);
+
+      const cleanupYjs = bindYjsCollaboration({
+        projectId,
+        fileId: file._id,
+        accessToken,
+        editor,
+        userName: user.name,
+        userColor: myColor,
+        onRemoteSync: (syncedContent) => {
+          updateLocalFileContent(file._id, syncedContent, false);
+        },
+      });
+
+      const cursorDisposable = editor.onDidChangeCursorPosition((ev) => {
+        emitCursorUpdate(file._id, ev.position.lineNumber, ev.position.column);
+      });
+
+      return () => {
+        cursorDisposable.dispose();
+        cleanupYjs();
+      };
+    },
+    [projectId, accessToken, user?._id, user?.name, emitCursorUpdate, updateLocalFileContent]
+  );
 
   if (loadingWorkspace) {
     return (
@@ -127,15 +186,17 @@ export function IdeWorkspacePage() {
           </button>
           <Logo compact to="/dashboard" />
           <div className="min-w-0 flex items-center gap-2.5">
-            <h1 className="truncate text-sm font-semibold text-foreground max-w-[180px] sm:max-w-xs">
+            <h1 className="truncate text-sm font-semibold text-foreground max-w-[160px] sm:max-w-xs">
               {project.name}
             </h1>
-            <LanguageBadge language={project.language} className="hidden sm:inline-flex" />
+            <LanguageBadge language={project.language} className="hidden lg:inline-flex" />
             <Badge variant={canEdit ? 'primary' : 'default'}>{project.userRole}</Badge>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
+          <CollaboratorsPresence collaborators={collaborators} connected={connected} />
+
           <div className="relative">
             <Button
               size="sm"
@@ -177,7 +238,7 @@ export function IdeWorkspacePage() {
             )}
           </div>
 
-          <Button size="sm" variant="secondary" disabled title="Workspace sharing (Phase 3)">
+          <Button size="sm" variant="secondary" onClick={() => setShareOpen(true)}>
             <Share2 className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Share</span>
           </Button>
@@ -220,7 +281,11 @@ export function IdeWorkspacePage() {
                 </button>
               </div>
               <div className="flex-1 min-h-0">
-                <FileExplorer projectId={project._id} canEdit={canEdit} />
+                <FileExplorer
+                  projectId={project._id}
+                  canEdit={canEdit}
+                  onTreeChanged={() => emitTreeChanged('Updated workspace files')}
+                />
               </div>
             </aside>
           </div>
@@ -228,7 +293,11 @@ export function IdeWorkspacePage() {
 
         {/* Left Explorer */}
         <aside className="w-56 sm:w-64 border-r border-border shrink-0 hidden md:flex flex-col min-h-0">
-          <FileExplorer projectId={project._id} canEdit={canEdit} />
+          <FileExplorer
+            projectId={project._id}
+            canEdit={canEdit}
+            onTreeChanged={() => emitTreeChanged('Updated workspace files')}
+          />
         </aside>
 
         {/* Center Editor + Bottom Terminal */}
@@ -240,10 +309,18 @@ export function IdeWorkspacePage() {
             tabSize={user?.preferences?.tabSize || 2}
             wordWrap={user?.preferences?.wordWrap || false}
             minimap={user?.preferences?.minimap ?? true}
+            onBindCollaboration={handleBindCollaboration}
           />
           <TerminalPanel />
         </section>
       </div>
+
+      <ShareWorkspaceModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        projectId={project._id}
+        userRole={project.userRole}
+      />
     </div>
   );
 }

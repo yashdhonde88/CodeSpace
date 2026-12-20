@@ -7,6 +7,10 @@ import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import { globalApiLimiter } from './middleware/rateLimit.middleware.js';
 import authRoutes from './modules/auth/auth.routes.js';
+import {
+  invitationsRouter,
+  projectCollaborationRouter,
+} from './modules/collaboration/collaboration.routes.js';
 import executionRoutes from './modules/execution/execution.routes.js';
 import { filesRouter, projectFilesRouter } from './modules/files/files.routes.js';
 import projectsRoutes from './modules/projects/projects.routes.js';
@@ -70,6 +74,8 @@ export function createApp() {
   app.use('/api/v1/templates', templatesRoutes);
   app.use('/api/v1/projects', projectsRoutes);
   app.use('/api/v1/projects/:id/files', projectFilesRouter);
+  app.use('/api/v1/projects/:id', projectCollaborationRouter);
+  app.use('/api/v1/invitations', invitationsRouter);
   app.use('/api/v1/files', filesRouter);
   app.use('/api/v1/execute', executionRoutes);
 

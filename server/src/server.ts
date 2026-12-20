@@ -2,6 +2,8 @@ import http from 'node:http';
 import { createApp } from './app.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { env } from './config/env.js';
+import { initSocketServer } from './sockets/socket.server.js';
+import { initYjsServer } from './sockets/yjs.server.js';
 import { logger } from './utils/logger.js';
 
 async function bootstrap(): Promise<void> {
@@ -9,6 +11,9 @@ async function bootstrap(): Promise<void> {
 
   const app = createApp();
   const httpServer = http.createServer(app);
+
+  initSocketServer(httpServer);
+  initYjsServer(httpServer);
 
   httpServer.listen(env.PORT, () => {
     logger.info(`CodeSpace server listening on port ${env.PORT}`, {

@@ -59,6 +59,7 @@ export function CodeEditorPane({
   const editorRef = useRef<monacoNs.editor.IStandaloneCodeEditor | null>(null);
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const collabCleanupRef = useRef<(() => void) | null>(null);
+  const isCollabBoundRef = useRef(false);
 
   const openFiles = openTabIds
     .map((id) => files.find((f) => f._id === id))
@@ -69,7 +70,7 @@ export function CodeEditorPane({
 
   const scheduleAutosave = useCallback(
     (fileId: string, content: string) => {
-      if (!canEdit) return;
+      if (!canEdit || isCollabBoundRef.current) return;
       if (autosaveTimerRef.current) {
         clearTimeout(autosaveTimerRef.current);
       }
@@ -87,6 +88,7 @@ export function CodeEditorPane({
         collabCleanupRef.current();
         collabCleanupRef.current = null;
       }
+      isCollabBoundRef.current = false;
     };
   }, []);
 
@@ -96,6 +98,7 @@ export function CodeEditorPane({
       collabCleanupRef.current();
       collabCleanupRef.current = null;
     }
+    isCollabBoundRef.current = false;
 
     const editor = editorRef.current;
     if (!editor || !activeFile || !onBindCollaboration) return;
@@ -103,6 +106,7 @@ export function CodeEditorPane({
     const cleanup = onBindCollaboration(editor, activeFile);
     if (typeof cleanup === 'function') {
       collabCleanupRef.current = cleanup;
+      isCollabBoundRef.current = true;
     }
 
     return () => {
@@ -110,6 +114,7 @@ export function CodeEditorPane({
         collabCleanupRef.current();
         collabCleanupRef.current = null;
       }
+      isCollabBoundRef.current = false;
     };
   }, [activeFile?._id, onBindCollaboration]);
 
@@ -129,6 +134,7 @@ export function CodeEditorPane({
       const cleanup = onBindCollaboration(editor, activeFile);
       if (typeof cleanup === 'function') {
         collabCleanupRef.current = cleanup;
+        isCollabBoundRef.current = true;
       }
     }
   };

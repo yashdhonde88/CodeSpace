@@ -27,11 +27,11 @@ Last Updated: 2026-12-20
 - [x] Run and verify Phase 2 tests (10/10 server tests + 5/5 client tests + Monaco Vite production bundle)
 
 ## Phase 3: Real-Time Collaboration & Sharing
-- [ ] Configure authenticated Socket.IO workspace rooms (`workspace:join`, `workspace:leave`, `user:joined`, `user:left`, `cursor:update`, `execution:status`, `terminal:output`, `notification:new`)
-- [ ] Configure authenticated Yjs WebSocket CRDT server (`/yjs`) with `y-monaco`, `y-websocket`, server-side permission checks (Viewer read-only enforcement), and MongoDB persistence
-- [ ] Implement shared cursors, collaborator presence avatars, color badges, and real-time toast notifications
-- [ ] Implement Workspace Sharing & Invitations (email invite, secure link, tokenHash, accept flow, role updates, collaborator removal)
-- [ ] Run and verify Phase 3 collaboration and authorization tests
+- [x] Configure authenticated Socket.IO workspace rooms (`workspace:join`, `workspace:leave`, `user:joined`, `user:left`, `cursor:update`, `execution:status`, `terminal:output`, `notification:new`)
+- [x] Configure authenticated Yjs WebSocket CRDT server (`/yjs`) with `y-monaco`, `y-websocket`, server-side permission checks (Viewer read-only enforcement), and MongoDB persistence
+- [x] Implement shared cursors, collaborator presence avatars, color badges, and real-time toast notifications
+- [x] Implement Workspace Sharing & Invitations (email invite, secure link, tokenHash, accept flow, role updates, collaborator removal)
+- [x] Run and verify Phase 3 collaboration and authorization tests (13/13 server tests + 8/8 client tests)
 
 ## Phase 4: Advanced Features & Hardening
 - [ ] Implement Version History snapshots (hash deduplication, retention cap, author/timestamp/message, safe restore)
