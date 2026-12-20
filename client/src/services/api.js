@@ -73,6 +73,9 @@ export function getApiErrorMessage(err, fallback = 'Something went wrong') {
             return data.error.message;
         if (data?.message)
             return data.message;
+        if (!err.response && (err.code === 'ERR_NETWORK' || err.message === 'Network Error')) {
+            return `Cannot reach API server (${API_BASE_URL}). Verify the backend is awake and CLIENT_URL allows this origin.`;
+        }
     }
     if (err instanceof Error)
         return err.message;

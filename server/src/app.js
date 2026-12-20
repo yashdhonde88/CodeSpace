@@ -22,11 +22,12 @@ export function createApp() {
         crossOriginEmbedderPolicy: false,
     }));
     const allowedOrigins = env.CLIENT_URL.split(',')
-        .map((o) => o.trim())
+        .map((o) => o.trim().replace(/\/+$/, ''))
         .filter(Boolean);
     app.use(cors({
         origin: (origin, callback) => {
-            if (!origin || allowedOrigins.includes(origin) || !env.isProd) {
+            const normalizedOrigin = origin ? origin.replace(/\/+$/, '') : '';
+            if (!origin || allowedOrigins.includes(normalizedOrigin) || !env.isProd) {
                 callback(null, true);
                 return;
             }
