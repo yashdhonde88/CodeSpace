@@ -44,7 +44,8 @@ Last Updated: 2026-12-20
 - [x] Create deployment configs (`client/vercel.json`, `render.yaml`, `docker-compose.yml`, `server/Dockerfile`, `.env.example`)
 - [x] Complete `README.md`, `docs/API.md`, `docs/WEBSOCKETS.md`, `docs/DEPLOYMENT.md`
 - [x] Run full build, typecheck, and all automated test suites (27/27 tests passing)
-- [ ] Verify rendered UI & interactive flows in live browser and capture screenshots
+- [x] Run compiled production server + Vite preview + Monaco worker smoke verification (`SMOKE OK: 200 200 5 200`)
+- [ ] Capture live Chrome screenshots (blocked in environment: Chrome remote debugging `DevToolsActivePort` was unavailable on host; ready to capture once Chrome remote debugging is enabled)
 
 ## Known Issues / Environment Notes
 - Redis (`6379`) is not running locally; backend uses Redis + BullMQ when `REDIS_URL` is configured and automatically falls back to in-memory cache/async job execution in local single-instance mode.
