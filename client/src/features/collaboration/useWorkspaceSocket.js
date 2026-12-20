@@ -9,7 +9,9 @@ export function useWorkspaceSocket(projectId) {
     const accessToken = useAuthStore((s) => s.accessToken);
     const currentUserId = useAuthStore((s) => s.user?._id);
     const [collaborators, setCollaborators] = useState([]);
+    const [callParticipants, setCallParticipants] = useState([]);
     const [connected, setConnected] = useState(false);
+    const [socketInstance, setSocketInstance] = useState(null);
     const socketRef = useRef(null);
     useEffect(() => {
         if (!projectId || !accessToken)
@@ -19,11 +21,15 @@ export function useWorkspaceSocket(projectId) {
             transports: ['websocket', 'polling'],
         });
         socketRef.current = socket;
+        setSocketInstance(socket);
         socket.on('connect', () => {
             setConnected(true);
             socket.emit('workspace:join', { projectId }, (ack) => {
-                if (ack?.ok && ack.users) {
-                    setCollaborators(ack.users);
+                if (ack?.ok) {
+                    if (ack.users)
+                        setCollaborators(ack.users);
+                    if (ack.callParticipants)
+                        setCallParticipants(ack.callParticipants);
                 }
             });
         });
@@ -37,6 +43,18 @@ export function useWorkspaceSocket(projectId) {
         socket.on('user:left', (payload) => {
             if (payload?.users)
                 setCollaborators(payload.users);
+        });
+        socket.on('rtc:user-joined', (payload) => {
+            if (payload?.participants)
+                setCallParticipants(payload.participants);
+        });
+        socket.on('rtc:user-left', (payload) => {
+            if (payload?.participants)
+                setCallParticipants(payload.participants);
+        });
+        socket.on('rtc:media-state', (payload) => {
+            if (payload?.participants)
+                setCallParticipants(payload.participants);
         });
         socket.on('execution:status', (payload) => {
             if (payload?.execution) {
@@ -66,7 +84,9 @@ export function useWorkspaceSocket(projectId) {
             socket.emit('workspace:leave', { projectId });
             socket.disconnect();
             socketRef.current = null;
+            setSocketInstance(null);
             setCollaborators([]);
+            setCallParticipants([]);
             setConnected(false);
         };
     }, [projectId, accessToken, currentUserId]);
@@ -86,7 +106,9 @@ export function useWorkspaceSocket(projectId) {
         }
     }, [projectId]);
     return {
+        socket: socketInstance,
         collaborators,
+        callParticipants,
         connected,
         emitTreeChanged,
         emitCursorUpdate,

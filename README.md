@@ -5,7 +5,7 @@ CodeSpace is a production-style, real-time collaborative online IDE built with *
 ## Key Features
 
 - **VS Code-Inspired Browser IDE**: Monaco Editor with multi-tab management, language syntax highlighting, auto-indentation, formatting, theme switcher (`codespace-dark`, `vs-dark`, `hc-black`), customizable font/tab size, unsaved-change indicators, and live autosave.
-- **Real-Time CRDT Collaboration**: Conflict-free multiplayer code editing using `Yjs` + `y-monaco` + authenticated WebSocket rooms (`/yjs`), live collaborator presence & colored cursors via `Socket.IO`, and real-time notifications.
+- **Real-Time CRDT Collaboration & Video Meetings**: Conflict-free multiplayer code editing using `Yjs` + `y-monaco` + authenticated WebSocket rooms (`/yjs`), live collaborator presence & colored cursors via `Socket.IO`, and built-in **WebRTC voice, video, and screen-sharing meetings** inside the IDE.
 - **Sandboxed Code Execution**: Isolated remote execution through Judge0 API supporting JavaScript, TypeScript, Python, and C++ with CPU/wall-time/memory/output limits, stdin input, execution history, plus a sandboxed live HTML/CSS/JS browser preview.
 - **Workspace Sharing & RBAC**: Email invitations and copyable invite links (`tokenHash` stored securely), with backend-enforced **Owner**, **Editor**, and **Viewer** permissions across REST APIs, Socket.IO, and Yjs WebSocket mutation guards.
 - **Version History**: File snapshots with SHA-256 content deduplication, retention cap, author & timestamp metadata, and safe auto-backup before restore.

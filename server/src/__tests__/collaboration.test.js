@@ -248,4 +248,91 @@ describe('Phase 3 Collaboration, RBAC, Socket.IO & Yjs CRDT', () => {
         expect(persistedAfterViewer?.content).not.toContain('MALICIOUS_VIEWER_EDIT');
         expect(persistedAfterViewer?.content.startsWith('// LIVE SYNCED\n')).toBe(true);
     });
+
+    it('relays WebRTC meeting signaling between workspace collaborators and rejects non-members', async () => {
+        const owner = await registerUser('RtcOwner', 'rtc-owner@codespace.dev');
+        const peer = await registerUser('RtcPeer', 'rtc-peer@codespace.dev');
+        const outsider = await registerUser('RtcOutsider', 'rtc-outsider@codespace.dev');
+
+        const projRes = await request(app)
+            .post('/api/v1/projects')
+            .set('Authorization', `Bearer ${owner.token}`)
+            .send({ name: 'Video Meeting Workspace', language: 'javascript', visibility: 'private' });
+        const projectId = projRes.body.data.project._id;
+
+        const inv = await request(app)
+            .post(`/api/v1/projects/${projectId}/invitations`)
+            .set('Authorization', `Bearer ${owner.token}`)
+            .send({ email: 'rtc-peer@codespace.dev', role: 'editor' });
+        await request(app)
+            .post(`/api/v1/invitations/${inv.body.data.token}/accept`)
+            .set('Authorization', `Bearer ${peer.token}`);
+
+        const ownerSock = ioClient(baseUrl, { auth: { token: owner.token }, transports: ['websocket'] });
+        const peerSock = ioClient(baseUrl, { auth: { token: peer.token }, transports: ['websocket'] });
+        const outsiderSock = ioClient(baseUrl, { auth: { token: outsider.token }, transports: ['websocket'] });
+
+        await Promise.all([
+            new Promise((r) => ownerSock.on('connect', r)),
+            new Promise((r) => peerSock.on('connect', r)),
+            new Promise((r) => outsiderSock.on('connect', r)),
+        ]);
+
+        await new Promise((r) => ownerSock.emit('workspace:join', { projectId }, r));
+        await new Promise((r) => peerSock.emit('workspace:join', { projectId }, r));
+
+        // Outsider cannot join RTC call without workspace membership
+        const outsiderJoin = await new Promise((r) =>
+            outsiderSock.emit('rtc:join', { projectId, audioEnabled: true, videoEnabled: true }, r)
+        );
+        expect(outsiderJoin.ok).toBe(false);
+
+        const ownerJoin = await new Promise((r) =>
+            ownerSock.emit('rtc:join', { projectId, audioEnabled: true, videoEnabled: true }, r)
+        );
+        expect(ownerJoin.ok).toBe(true);
+        expect(ownerJoin.participants).toHaveLength(0);
+
+        const peerJoin = await new Promise((r) =>
+            peerSock.emit('rtc:join', { projectId, audioEnabled: true, videoEnabled: false }, r)
+        );
+        expect(peerJoin.ok).toBe(true);
+        expect(peerJoin.participants).toHaveLength(1);
+        expect(peerJoin.participants[0].socketId).toBe(ownerSock.id);
+
+        // Relay offer from peer -> owner
+        const offerReceived = new Promise((resolve) => {
+            ownerSock.once('rtc:offer', (payload) => resolve(payload));
+        });
+        peerSock.emit('rtc:offer', {
+            projectId,
+            targetSocketId: ownerSock.id,
+            sdp: { type: 'offer', sdp: 'v=0-mock-offer' },
+        });
+        const relayedOffer = await offerReceived;
+        expect(relayedOffer.fromSocketId).toBe(peerSock.id);
+        expect(relayedOffer.sdp.sdp).toBe('v=0-mock-offer');
+
+        // Relay media state update
+        const mediaUpdated = new Promise((resolve) => {
+            ownerSock.once('rtc:media-state', (payload) => resolve(payload));
+        });
+        peerSock.emit('rtc:media-state', { projectId, audioEnabled: false, screenSharing: true });
+        const mediaPayload = await mediaUpdated;
+        expect(mediaPayload.audioEnabled).toBe(false);
+        expect(mediaPayload.screenSharing).toBe(true);
+
+        // Leave call
+        const userLeftPromise = new Promise((resolve) => {
+            ownerSock.once('rtc:user-left', (payload) => resolve(payload));
+        });
+        peerSock.emit('rtc:leave', { projectId });
+        const leftPayload = await userLeftPromise;
+        expect(leftPayload.socketId).toBe(peerSock.id);
+        expect(leftPayload.participants).toHaveLength(1);
+
+        ownerSock.disconnect();
+        peerSock.disconnect();
+        outsiderSock.disconnect();
+    });
 });

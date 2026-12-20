@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CollaboratorsPresence } from '@/features/collaboration/CollaboratorsPresence';
 import { ShareWorkspaceModal } from '@/features/collaboration/ShareWorkspaceModal';
+import { MeetingPanel } from '@/features/meeting/MeetingPanel';
 import { AcceptInvitePage } from '@/pages/AcceptInvitePage';
 import { api } from '@/services/api';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -120,5 +121,71 @@ describe('Phase 3 Collaboration & Sharing UI', () => {
         await user.click(screen.getByRole('button', { name: /Accept & Open Workspace/i }));
         expect(postSpy).toHaveBeenCalledWith('/invitations/test-token/accept');
         expect(await screen.findByText('Workspace Loaded')).toBeInTheDocument();
+    });
+
+    it('renders MeetingPanel pre-join and active call controls', async () => {
+        const user = userEvent.setup();
+        const joinCall = vi.fn();
+        const toggleMic = vi.fn();
+        const leaveCall = vi.fn();
+
+        const { rerender } = render(
+            <MeetingPanel
+                open={true}
+                onClose={() => {}}
+                user={{ name: 'Ada Lovelace' }}
+                meeting={{
+                    connected: true,
+                    inCall: false,
+                    joining: false,
+                    audioEnabled: true,
+                    videoEnabled: true,
+                    screenSharing: false,
+                    mediaNotice: null,
+                    localStream: null,
+                    remotePeers: [],
+                    callParticipants: [{ socketId: 's2', name: 'Grace Hopper' }],
+                    joinCall,
+                    leaveCall,
+                    toggleMic,
+                    toggleCamera: vi.fn(),
+                    toggleScreenShare: vi.fn(),
+                }}
+            />
+        );
+
+        expect(screen.getByText('Grace Hopper')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: /Join Meeting/i }));
+        expect(joinCall).toHaveBeenCalledWith({ withAudio: true, withVideo: true });
+
+        rerender(
+            <MeetingPanel
+                open={true}
+                onClose={() => {}}
+                user={{ name: 'Ada Lovelace' }}
+                meeting={{
+                    connected: true,
+                    inCall: true,
+                    joining: false,
+                    audioEnabled: true,
+                    videoEnabled: false,
+                    screenSharing: false,
+                    mediaNotice: null,
+                    localStream: null,
+                    remotePeers: [],
+                    callParticipants: [],
+                    joinCall,
+                    leaveCall,
+                    toggleMic,
+                    toggleCamera: vi.fn(),
+                    toggleScreenShare: vi.fn(),
+                }}
+            />
+        );
+
+        await user.click(screen.getByRole('button', { name: /Mute microphone/i }));
+        expect(toggleMic).toHaveBeenCalled();
+        await user.click(screen.getByRole('button', { name: /Leave meeting/i }));
+        expect(leaveCall).toHaveBeenCalled();
     });
 });

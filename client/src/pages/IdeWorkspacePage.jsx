@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Bot, FolderTree, History, Loader2, Play, Share2, SlidersHorizontal, X, } from 'lucide-react';
+import { ArrowLeft, Bot, FolderTree, History, Loader2, Mic, MicOff, PhoneOff, Play, Share2, SlidersHorizontal, Video, VideoOff, X, } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { LanguageBadge } from '@/components/ui/LanguageBadge';
@@ -13,6 +13,8 @@ import { bindYjsCollaboration } from '@/features/collaboration/yjsMonacoBinder';
 import { CodeEditorPane } from '@/features/editor/CodeEditorPane';
 import { TerminalPanel } from '@/features/execution/TerminalPanel';
 import { FileExplorer } from '@/features/files/FileExplorer';
+import { MeetingPanel } from '@/features/meeting/MeetingPanel';
+import { useWorkspaceMeeting } from '@/features/meeting/useWorkspaceMeeting';
 import { VersionHistoryPanel } from '@/features/versions/VersionHistoryPanel';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useIdeStore } from '@/store/useIdeStore';
@@ -43,7 +45,13 @@ export function IdeWorkspacePage() {
     const user = useAuthStore((s) => s.user);
     const accessToken = useAuthStore((s) => s.accessToken);
     const { project, files, activeFileId, loadingWorkspace, workspaceError, isExecuting, loadWorkspace, resetWorkspace, updateLocalFileContent, runCode, } = useIdeStore();
-    const { collaborators, connected, emitTreeChanged, emitCursorUpdate } = useWorkspaceSocket(projectId);
+    const { socket, collaborators, callParticipants, connected, emitTreeChanged, emitCursorUpdate } = useWorkspaceSocket(projectId);
+    const meeting = useWorkspaceMeeting({
+        projectId,
+        socket,
+        connected,
+        callParticipants,
+    });
     const [editorTheme, setEditorTheme] = useState(user?.preferences?.editorTheme || 'codespace-dark');
     const [fontSize, setFontSize] = useState(user?.preferences?.fontSize || 14);
     const [showQuickSettings, setShowQuickSettings] = useState(false);
@@ -163,6 +171,28 @@ export function IdeWorkspacePage() {
               </div>)}
           </div>
 
+          {meeting.inCall && rightPanel !== 'meeting' && (<div className="hidden md:flex items-center gap-1 rounded-lg border border-secondary/40 bg-secondary/10 px-1.5 py-0.5">
+              <button type="button" onClick={() => void meeting.toggleMic()} title={meeting.audioEnabled ? 'Mute mic' : 'Unmute mic'} className="rounded p-1 text-foreground hover:bg-card">
+                {meeting.audioEnabled ? (<Mic className="h-3.5 w-3.5 text-secondary"/>) : (<MicOff className="h-3.5 w-3.5 text-red-400"/>)}
+              </button>
+              <button type="button" onClick={() => void meeting.toggleCamera()} title={meeting.videoEnabled ? 'Camera off' : 'Camera on'} className="rounded p-1 text-foreground hover:bg-card">
+                {meeting.videoEnabled ? (<Video className="h-3.5 w-3.5 text-secondary"/>) : (<VideoOff className="h-3.5 w-3.5 text-red-400"/>)}
+              </button>
+              <button type="button" onClick={meeting.leaveCall} title="Leave meeting" className="rounded p-1 text-red-400 hover:bg-red-500/20">
+                <PhoneOff className="h-3.5 w-3.5"/>
+              </button>
+            </div>)}
+
+          <Button size="sm" variant={rightPanel === 'meeting' ? 'default' : meeting.inCall ? 'success' : 'ghost'} onClick={() => setRightPanel((p) => (p === 'meeting' ? 'none' : 'meeting'))} title="Team Video & Voice Meeting" aria-label="Team Meeting">
+            <Video className="h-3.5 w-3.5"/>
+            <span className="hidden lg:inline">
+              {meeting.inCall ? 'In Call' : 'Meet'}
+            </span>
+            {callParticipants.length > 0 && (<span className="rounded-full bg-secondary/20 px-1.5 py-0.2 text-[10px] font-semibold text-emerald-300">
+                {callParticipants.length}
+              </span>)}
+          </Button>
+
           <Button size="sm" variant={rightPanel === 'history' ? 'default' : 'ghost'} onClick={() => setRightPanel((p) => (p === 'history' ? 'none' : 'history'))} title="Version history" aria-label="Version history">
             <History className="h-3.5 w-3.5"/>
             <span className="hidden lg:inline">History</span>
@@ -215,6 +245,8 @@ export function IdeWorkspacePage() {
         <VersionHistoryPanel open={rightPanel === 'history'} onClose={() => setRightPanel('none')} activeFile={activeFile || null} canEdit={canEdit} onRestored={() => emitTreeChanged('Restored file snapshot')}/>
 
         <AiAssistantPanel open={rightPanel === 'ai'} onClose={() => setRightPanel('none')} activeFile={activeFile || null}/>
+
+        <MeetingPanel open={rightPanel === 'meeting'} onClose={() => setRightPanel('none')} user={user} meeting={meeting}/>
       </div>
 
       <ShareWorkspaceModal open={shareOpen} onClose={() => setShareOpen(false)} projectId={project._id} userRole={project.userRole}/>

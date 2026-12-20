@@ -27,6 +27,8 @@ function colorForUser(userId) {
 }
 // projectId -> Map<socketId, PresenceCollaborator>
 const roomPresence = new Map();
+// projectId -> Map<socketId, CallParticipant>
+const roomCalls = new Map();
 function getRoomUsers(projectId) {
     const map = roomPresence.get(projectId);
     if (!map)
@@ -37,6 +39,12 @@ function getRoomUsers(projectId) {
         byUser.set(entry.userId, entry);
     }
     return Array.from(byUser.values());
+}
+function getCallParticipants(projectId) {
+    const map = roomCalls.get(projectId);
+    if (!map)
+        return [];
+    return Array.from(map.values());
 }
 function getRoomName(projectId) {
     return `project:${projectId}`;
@@ -83,7 +91,31 @@ export function initSocketServer(httpServer) {
             next(new Error('Invalid or expired access token'));
         }
     });
+    const leaveCallRoom = (socket, projectId) => {
+        const callMap = roomCalls.get(projectId);
+        if (!callMap || !callMap.has(socket.id))
+            return;
+        const departing = callMap.get(socket.id);
+        callMap.delete(socket.id);
+        if (callMap.size === 0) {
+            roomCalls.delete(projectId);
+        }
+        const roomName = getRoomName(projectId);
+        const participants = getCallParticipants(projectId);
+        io.to(roomName).emit('rtc:user-left', {
+            projectId,
+            socketId: socket.id,
+            userId: departing.userId,
+            name: departing.name,
+            participants,
+        });
+        io.to(roomName).emit('notification:new', {
+            type: 'rtc_left',
+            message: `${departing.name} left the meeting`,
+        });
+    };
     const leaveProjectRoom = (socket, projectId) => {
+        leaveCallRoom(socket, projectId);
         const roomName = getRoomName(projectId);
         socket.leave(roomName);
         const roomMap = roomPresence.get(projectId);
@@ -144,7 +176,8 @@ export function initSocketServer(httpServer) {
                 };
                 roomPresence.get(projectId).set(socket.id, collaborator);
                 const users = getRoomUsers(projectId);
-                ack?.({ ok: true, users });
+                const callParticipants = getCallParticipants(projectId);
+                ack?.({ ok: true, users, callParticipants });
                 socket.to(roomName).emit('user:joined', {
                     projectId,
                     user: collaborator,
@@ -201,6 +234,111 @@ export function initSocketServer(httpServer) {
                     message: `${user.name}: ${payload.message}`,
                 });
             }
+        });
+        // WebRTC Meeting / Huddle Signaling Events
+        socket.on('rtc:join', (payload, ack) => {
+            const projectId = payload?.projectId;
+            if (!projectId || !joinedProjects.has(projectId)) {
+                ack?.({ ok: false, error: 'Join the workspace before joining the meeting' });
+                return;
+            }
+            if (!roomCalls.has(projectId)) {
+                roomCalls.set(projectId, new Map());
+            }
+            const callMap = roomCalls.get(projectId);
+            const existingOthers = Array.from(callMap.values()).filter((p) => p.socketId !== socket.id);
+            const participant = {
+                socketId: socket.id,
+                userId: user.id,
+                name: user.name,
+                avatar: user.avatar,
+                color: user.color,
+                audioEnabled: Boolean(payload?.audioEnabled),
+                videoEnabled: Boolean(payload?.videoEnabled),
+                screenSharing: false,
+            };
+            callMap.set(socket.id, participant);
+            const participants = getCallParticipants(projectId);
+            ack?.({ ok: true, participant, participants: existingOthers, allParticipants: participants });
+            const roomName = getRoomName(projectId);
+            socket.to(roomName).emit('rtc:user-joined', {
+                projectId,
+                participant,
+                participants,
+            });
+            socket.to(roomName).emit('notification:new', {
+                type: 'rtc_joined',
+                message: `${user.name} joined the meeting`,
+            });
+        });
+        socket.on('rtc:leave', (payload) => {
+            if (payload?.projectId && joinedProjects.has(payload.projectId)) {
+                leaveCallRoom(socket, payload.projectId);
+            }
+        });
+        socket.on('rtc:offer', (payload) => {
+            const { projectId, targetSocketId, sdp } = payload || {};
+            if (!projectId || !targetSocketId || !sdp || !joinedProjects.has(projectId))
+                return;
+            const callMap = roomCalls.get(projectId);
+            if (!callMap?.has(socket.id) || !callMap?.has(targetSocketId))
+                return;
+            io.to(targetSocketId).emit('rtc:offer', {
+                projectId,
+                fromSocketId: socket.id,
+                participant: callMap.get(socket.id),
+                sdp,
+            });
+        });
+        socket.on('rtc:answer', (payload) => {
+            const { projectId, targetSocketId, sdp } = payload || {};
+            if (!projectId || !targetSocketId || !sdp || !joinedProjects.has(projectId))
+                return;
+            const callMap = roomCalls.get(projectId);
+            if (!callMap?.has(socket.id) || !callMap?.has(targetSocketId))
+                return;
+            io.to(targetSocketId).emit('rtc:answer', {
+                projectId,
+                fromSocketId: socket.id,
+                sdp,
+            });
+        });
+        socket.on('rtc:ice-candidate', (payload) => {
+            const { projectId, targetSocketId, candidate } = payload || {};
+            if (!projectId || !targetSocketId || !candidate || !joinedProjects.has(projectId))
+                return;
+            const callMap = roomCalls.get(projectId);
+            if (!callMap?.has(socket.id) || !callMap?.has(targetSocketId))
+                return;
+            io.to(targetSocketId).emit('rtc:ice-candidate', {
+                projectId,
+                fromSocketId: socket.id,
+                candidate,
+            });
+        });
+        socket.on('rtc:media-state', (payload) => {
+            const { projectId, audioEnabled, videoEnabled, screenSharing } = payload || {};
+            if (!projectId || !joinedProjects.has(projectId))
+                return;
+            const callMap = roomCalls.get(projectId);
+            const current = callMap?.get(socket.id);
+            if (!current)
+                return;
+            if (typeof audioEnabled === 'boolean')
+                current.audioEnabled = audioEnabled;
+            if (typeof videoEnabled === 'boolean')
+                current.videoEnabled = videoEnabled;
+            if (typeof screenSharing === 'boolean')
+                current.screenSharing = screenSharing;
+            const participants = getCallParticipants(projectId);
+            io.to(getRoomName(projectId)).emit('rtc:media-state', {
+                projectId,
+                socketId: socket.id,
+                audioEnabled: current.audioEnabled,
+                videoEnabled: current.videoEnabled,
+                screenSharing: current.screenSharing,
+                participants,
+            });
         });
         socket.on('disconnect', () => {
             for (const projectId of joinedProjects) {
