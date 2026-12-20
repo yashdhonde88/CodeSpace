@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { Toaster } from '@/components/ui/Toaster';
 import { DashboardPage } from '@/pages/DashboardPage';
+import { IdeWorkspacePage } from '@/pages/IdeWorkspacePage';
 import { LandingPage } from '@/pages/LandingPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
@@ -30,7 +31,7 @@ export function AppRoutes() {
 
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/workspace/:projectId" element={<PlaceholderPage title="Online IDE" />} />
+        <Route path="/workspace/:projectId" element={<IdeWorkspacePage />} />
         <Route path="/settings" element={<PlaceholderPage title="User Settings" />} />
       </Route>
 

@@ -19,12 +19,12 @@ Last Updated: 2026-12-20
 - [x] Run and verify Phase 1 backend & frontend tests (6/6 server integration tests + 3/3 client UI tests + production Vite build)
 
 ## Phase 2: Online IDE & Execution
-- [ ] Implement File model & REST APIs (create, list, read, update, rename, delete, nested folders, language templates)
-- [ ] Integrate Monaco Editor with multi-tab state, language detection, themes, font/tab settings, formatting, autosave
-- [ ] Build interactive File Explorer with tree hierarchy, icons, and context menus
-- [ ] Build Terminal/Output panel with stdin, stdout, stderr, compile errors, execution metrics, and HTML/CSS live preview sandbox
-- [ ] Integrate Judge0 execution engine with rate limits, memory/CPU limits, status polling, and execution history
-- [ ] Run and verify Phase 2 tests
+- [x] Implement File model & REST APIs (create, list, read, update, rename, delete, nested folders, language templates)
+- [x] Integrate Monaco Editor with multi-tab state, language detection, themes, font/tab settings, formatting, autosave
+- [x] Build interactive File Explorer with tree hierarchy, icons, and context menus
+- [x] Build Terminal/Output panel with stdin, stdout, stderr, compile errors, execution metrics, and HTML/CSS live preview sandbox
+- [x] Integrate Judge0 execution engine with rate limits, memory/CPU limits, status polling, and execution history
+- [x] Run and verify Phase 2 tests (10/10 server tests + 5/5 client tests + Monaco Vite production bundle)
 
 ## Phase 3: Real-Time Collaboration & Sharing
 - [ ] Configure authenticated Socket.IO workspace rooms (`workspace:join`, `workspace:leave`, `user:joined`, `user:left`, `cursor:update`, `execution:status`, `terminal:output`, `notification:new`)
