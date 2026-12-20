@@ -9,9 +9,12 @@ ensureMonacoConfigured();
 export function CodeEditorPane({ canEdit, editorTheme, fontSize, tabSize, wordWrap, minimap, onBindCollaboration, onEditorMounted, onSaveSnapshot, }) {
     const { files, openTabIds, activeFileId, dirtyFileIds, savingFileIds, setActiveFile, closeTab, updateLocalFileContent, saveFile, } = useIdeStore();
     const editorRef = useRef(null);
+    const mountedFileIdRef = useRef(null);
     const autosaveTimerRef = useRef(null);
     const collabCleanupRef = useRef(null);
     const isCollabBoundRef = useRef(false);
+    const bindCollabRef = useRef(onBindCollaboration);
+    bindCollabRef.current = onBindCollaboration;
     const openFiles = openTabIds
         .map((id) => files.find((f) => f._id === id))
         .filter((f) => Boolean(f && f.type === 'file'));
@@ -34,10 +37,12 @@ export function CodeEditorPane({ canEdit, editorTheme, fontSize, tabSize, wordWr
                 collabCleanupRef.current();
                 collabCleanupRef.current = null;
             }
+            editorRef.current = null;
+            mountedFileIdRef.current = null;
             isCollabBoundRef.current = false;
         };
     }, []);
-    // Rebind Yjs collaboration when active file or editor changes
+    // Clean up collaboration binding whenever active file changes and rebind only if current editor matches this file
     useEffect(() => {
         if (collabCleanupRef.current) {
             collabCleanupRef.current();
@@ -45,23 +50,26 @@ export function CodeEditorPane({ canEdit, editorTheme, fontSize, tabSize, wordWr
         }
         isCollabBoundRef.current = false;
         const editor = editorRef.current;
-        if (!editor || !activeFile || !onBindCollaboration)
-            return;
-        const cleanup = onBindCollaboration(editor, activeFile);
-        if (typeof cleanup === 'function') {
-            collabCleanupRef.current = cleanup;
-            isCollabBoundRef.current = true;
+        if (editor && activeFile && mountedFileIdRef.current === activeFile._id && bindCollabRef.current) {
+            const cleanup = bindCollabRef.current(editor, activeFile);
+            if (typeof cleanup === 'function') {
+                collabCleanupRef.current = cleanup;
+                isCollabBoundRef.current = true;
+            }
         }
         return () => {
             if (collabCleanupRef.current) {
                 collabCleanupRef.current();
                 collabCleanupRef.current = null;
             }
+            mountedFileIdRef.current = null;
+            editorRef.current = null;
             isCollabBoundRef.current = false;
         };
-    }, [activeFile?._id, onBindCollaboration]);
+    }, [activeFile?._id]);
     const handleMount = (editor, monacoInstance) => {
         editorRef.current = editor;
+        mountedFileIdRef.current = activeFile?._id ?? null;
         onEditorMounted?.(editor);
         editor.addCommand(monacoInstance.KeyMod.CtrlCmd | monacoInstance.KeyCode.KeyS, () => {
             const currentId = useIdeStore.getState().activeFileId;
@@ -69,10 +77,10 @@ export function CodeEditorPane({ canEdit, editorTheme, fontSize, tabSize, wordWr
                 void useIdeStore.getState().saveFile(currentId, editor.getValue());
             }
         });
-        if (activeFile && onBindCollaboration) {
+        if (activeFile && bindCollabRef.current) {
             if (collabCleanupRef.current)
                 collabCleanupRef.current();
-            const cleanup = onBindCollaboration(editor, activeFile);
+            const cleanup = bindCollabRef.current(editor, activeFile);
             if (typeof cleanup === 'function') {
                 collabCleanupRef.current = cleanup;
                 isCollabBoundRef.current = true;
@@ -138,7 +146,7 @@ export function CodeEditorPane({ canEdit, editorTheme, fontSize, tabSize, wordWr
             </p>
           </div>) : (<Editor key={activeFile._id} height="100%" language={activeFile.language || 'plaintext'} theme={editorTheme} defaultValue={activeFile.content} onMount={handleMount} onChange={(value) => {
                 const nextVal = value ?? '';
-                updateLocalFileContent(activeFile._id, nextVal, true);
+                updateLocalFileContent(activeFile._id, nextVal, !isCollabBoundRef.current);
                 scheduleAutosave(activeFile._id, nextVal);
             }} options={{
                 readOnly: !canEdit,

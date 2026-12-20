@@ -3,7 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
-import { env } from './config/env.js';
+import { env, getAllowedOrigins } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import { globalApiLimiter } from './middleware/rateLimit.middleware.js';
 import aiRoutes from './modules/ai/ai.routes.js';
@@ -21,9 +21,7 @@ export function createApp() {
         contentSecurityPolicy: false,
         crossOriginEmbedderPolicy: false,
     }));
-    const allowedOrigins = env.CLIENT_URL.split(',')
-        .map((o) => o.trim().replace(/\/+$/, ''))
-        .filter(Boolean);
+    const allowedOrigins = getAllowedOrigins();
     app.use(cors({
         origin: (origin, callback) => {
             const normalizedOrigin = origin ? origin.replace(/\/+$/, '') : '';

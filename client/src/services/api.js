@@ -1,5 +1,5 @@
 import axios from 'axios';
-export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
+export const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api/v1').replace(/\/+$/, '');
 let bridge = null;
 let refreshPromise = null;
 export function registerAuthBridge(nextBridge) {

@@ -49,3 +49,8 @@ export const env = {
     isProd: parsed.data.NODE_ENV === 'production',
     isTest: parsed.data.NODE_ENV === 'test',
 };
+export function getAllowedOrigins() {
+    return env.CLIENT_URL.split(',')
+        .map((origin) => origin.trim().replace(/\/+$/, ''))
+        .filter(Boolean);
+}

@@ -4,7 +4,7 @@ import { api } from '@/services/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useIdeStore } from '@/store/useIdeStore';
 import { toast } from '@/store/useToastStore';
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || window.location.origin;
+const SOCKET_URL = (import.meta.env.VITE_SOCKET_URL || window.location.origin).replace(/\/+$/, '');
 export function useWorkspaceSocket(projectId) {
     const accessToken = useAuthStore((s) => s.accessToken);
     const currentUserId = useAuthStore((s) => s.user?._id);

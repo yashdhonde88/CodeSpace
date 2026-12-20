@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { Server } from 'socket.io';
-import { env } from '../config/env.js';
+import { env, getAllowedOrigins } from '../config/env.js';
 import { registerExecutionBroadcaster } from '../jobs/execution.queue.js';
 import { getEffectiveProjectRole } from '../middleware/projectAccess.middleware.js';
 import { Project } from '../models/Project.js';
@@ -42,14 +42,13 @@ function getRoomName(projectId) {
     return `project:${projectId}`;
 }
 export function initSocketServer(httpServer) {
-    const allowedOrigins = env.CLIENT_URL.split(',')
-        .map((o) => o.trim())
-        .filter(Boolean);
+    const allowedOrigins = getAllowedOrigins();
     const io = new Server(httpServer, {
         destroyUpgrade: false,
         cors: {
             origin: (origin, callback) => {
-                if (!origin || allowedOrigins.includes(origin) || !env.isProd) {
+                const normalizedOrigin = origin ? origin.replace(/\/+$/, '') : '';
+                if (!origin || allowedOrigins.includes(normalizedOrigin) || !env.isProd) {
                     callback(null, true);
                     return;
                 }
