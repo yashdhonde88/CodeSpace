@@ -2,7 +2,7 @@
   "name": "codespace",
   "version": "1.0.0",
   "private": true,
-  "description": "CodeSpace — Real-time collaborative browser IDE SaaS platform",
+  "description": "CodeSpace — Real-time collaborative browser IDE SaaS platform (JavaScript)",
   "scripts": {
     "dev": "concurrently -n API,WEB -c blue,green \"npm run dev --workspace=server\" \"npm run dev --workspace=client\"",
     "dev:server": "npm run dev --workspace=server",
@@ -11,7 +11,6 @@
     "test": "npm run test --workspace=server && npm run test --workspace=client",
     "test:server": "npm run test --workspace=server",
     "test:client": "npm run test --workspace=client",
-    "typecheck": "npm run typecheck --workspace=server && npm run typecheck --workspace=client",
     "lint": "npm run lint --workspace=server && npm run lint --workspace=client"
   },
   "workspaces": [

@@ -3,7 +3,7 @@ services:
     name: codespace-api
     runtime: node
     rootDir: .
-    buildCommand: npm install && npm run build --workspace=server
+    buildCommand: npm install
     startCommand: npm run start --workspace=server
     healthCheckPath: /api/v1/health
     envVars:

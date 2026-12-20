@@ -47,6 +47,12 @@ Last Updated: 2026-12-20
 - [x] Run compiled production server + Vite preview + Monaco worker smoke verification (`SMOKE OK: 200 200 5 200`)
 - [ ] Capture live Chrome screenshots (blocked in environment: Chrome remote debugging `DevToolsActivePort` was unavailable on host; ready to capture once Chrome remote debugging is enabled)
 
+## JavaScript Migration (Post-Phase 5)
+- [x] Converted entire `server/` and `client/` codebase from TypeScript (`.ts`/`.tsx`) to pure ES Module JavaScript (`.js`/`.jsx`)
+- [x] Removed `tsconfig*.json`, `vite-env.d.ts`, `client/src/types/index.ts`, `typescript`, `tsx`, and `@types/*` dependencies
+- [x] Updated `package.json` scripts (`node --watch src/server.js`, `node src/server.js`, `vite build`), `render.yaml`, `server/Dockerfile`, `tailwind.config.js`, `client/index.html`, and docs
+- [x] Run full JavaScript syntax check, test suite (27 tests), Vite build, and live smoke test (`JS SMOKE OK: 200 200 5 200`)
+
 ## Known Issues / Environment Notes
 - Redis (`6379`) is not running locally; backend uses Redis + BullMQ when `REDIS_URL` is configured and automatically falls back to in-memory cache/async job execution in local single-instance mode.
 - Judge0 API key / URL is external; execution engine strictly avoids running untrusted user code in Node.js and requires `JUDGE0_API_URL` (and `JUDGE0_API_KEY` if hosted on RapidAPI).

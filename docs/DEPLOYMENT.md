@@ -28,7 +28,7 @@
    - `JUDGE0_API_KEY=<your RapidAPI key if using RapidAPI>`
    - `REDIS_URL=<optional Redis connection URI>`
    - `GEMINI_API_KEY=<optional backend AI key>`
-3. Build command: `npm install && npm run build --workspace=server`
+3. Build command: `npm install`
 4. Start command: `npm run start --workspace=server`
 5. Verify health endpoint: `GET https://<api-host>/api/v1/health`.
 

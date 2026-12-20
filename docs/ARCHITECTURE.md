@@ -2,7 +2,7 @@
 
 ## 1. High-Level Overview
 
-CodeSpace is a multi-tenant, real-time collaborative browser IDE built as a TypeScript monorepo (`client/` and `server/`).
+CodeSpace is a multi-tenant, real-time collaborative browser IDE built as a JavaScript (ES Modules) monorepo (`client/` and `server/`).
 
 ```
 +-------------------------------------------------------------------+

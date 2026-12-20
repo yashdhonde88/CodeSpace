@@ -1,6 +1,6 @@
 # CodeSpace — Code Together. Build Anything.
 
-CodeSpace is a production-style, real-time collaborative online IDE built with **React, TypeScript, Monaco Editor, Yjs CRDT, Socket.IO, Node.js/Express, MongoDB**, and **Judge0** sandboxed code execution.
+CodeSpace is a production-style, real-time collaborative online IDE built with **React, JavaScript (ES Modules), Monaco Editor, Yjs CRDT, Socket.IO, Node.js/Express, MongoDB**, and **Judge0** sandboxed code execution.
 
 ## Key Features
 
@@ -14,15 +14,15 @@ CodeSpace is a production-style, real-time collaborative online IDE built with *
 
 ## Tech Stack
 
-- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Zustand, Axios, Monaco Editor, Yjs, `y-monaco`, `y-websocket`, `socket.io-client`, Lucide Icons
-- **Backend**: Node.js, Express, TypeScript, Mongoose (MongoDB), Zod, Helmet, Express Rate Limit, bcryptjs, JWT, Socket.IO, `ws`, Yjs, BullMQ / ioredis
+- **Frontend**: React 18, JavaScript (JSX / ES Modules), Vite, Tailwind CSS, Zustand, Axios, Monaco Editor, Yjs, `y-monaco`, `y-websocket`, `socket.io-client`, Lucide Icons
+- **Backend**: Node.js, Express, JavaScript (ES Modules), Mongoose (MongoDB), Zod, Helmet, Express Rate Limit, bcryptjs, JWT, Socket.IO, `ws`, Yjs, BullMQ / ioredis
 - **Testing**: Vitest, Supertest, React Testing Library
 
 ## Folder Structure
 
 ```text
 CodeSpace/
-├── client/                  # React + Vite + TypeScript frontend
+├── client/                  # React + Vite + JavaScript frontend
 │   ├── src/
 │   │   ├── components/      # Reusable UI primitives & route guards
 │   │   ├── features/        # Editor, Files, Execution, Collaboration, Versions, AI
@@ -32,9 +32,10 @@ CodeSpace/
 │   │   ├── store/           # Zustand auth, IDE, and toast stores
 │   │   └── __tests__/       # Vitest + React Testing Library UI tests
 │   └── vercel.json
-├── server/                  # Node.js + Express + TypeScript backend
+├── server/                  # Node.js + Express + JavaScript backend
 │   ├── src/
 │   │   ├── config/          # Zod env validation & MongoDB connection
+│   │   ├── constants/       # Shared domain enums/constants
 │   │   ├── jobs/            # BullMQ / fallback async execution queue
 │   │   ├── middleware/      # Auth, RBAC project access, Zod validation, rate limits, errors
 │   │   ├── models/          # User, Session, Project, File, Execution, Invitation, VersionHistory
@@ -78,9 +79,9 @@ CodeSpace/
 
 ## Testing & Verification
 
-Run all TypeScript checks, backend integration tests, and frontend component tests:
+Run syntax checks, backend integration tests, frontend component tests, and production bundle build:
 ```bash
-npm run typecheck
+npm run lint
 npm run test
 npm run build
 ```
