@@ -8,20 +8,8 @@ import { IdeWorkspacePage } from '@/pages/IdeWorkspacePage';
 import { LandingPage } from '@/pages/LandingPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
+import { SettingsPage } from '@/pages/SettingsPage';
 import { useAuthStore } from '@/store/useAuthStore';
-
-function PlaceholderPage({ title }: { title: string }) {
-  return (
-    <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-6">
-      <div className="rounded-xl border border-border bg-card p-6 text-center max-w-md">
-        <h1 className="text-lg font-semibold">{title}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Initializing workspace module...
-        </p>
-      </div>
-    </div>
-  );
-}
 
 export function AppRoutes() {
   return (
@@ -33,7 +21,7 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/workspace/:projectId" element={<IdeWorkspacePage />} />
-        <Route path="/settings" element={<PlaceholderPage title="User Settings" />} />
+        <Route path="/settings" element={<SettingsPage />} />
       </Route>
 
       <Route path="/invite/:token" element={<AcceptInvitePage />} />

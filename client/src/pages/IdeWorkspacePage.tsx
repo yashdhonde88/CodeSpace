@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  Bot,
   FolderTree,
+  History,
   Loader2,
   Play,
   Share2,
@@ -14,6 +16,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { LanguageBadge } from '@/components/ui/LanguageBadge';
 import { Logo } from '@/components/ui/Logo';
+import { AiAssistantPanel } from '@/features/ai/AiAssistantPanel';
 import { CollaboratorsPresence } from '@/features/collaboration/CollaboratorsPresence';
 import { ShareWorkspaceModal } from '@/features/collaboration/ShareWorkspaceModal';
 import { useWorkspaceSocket } from '@/features/collaboration/useWorkspaceSocket';
@@ -21,6 +24,7 @@ import { bindYjsCollaboration } from '@/features/collaboration/yjsMonacoBinder';
 import { CodeEditorPane } from '@/features/editor/CodeEditorPane';
 import { TerminalPanel } from '@/features/execution/TerminalPanel';
 import { FileExplorer } from '@/features/files/FileExplorer';
+import { VersionHistoryPanel } from '@/features/versions/VersionHistoryPanel';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useIdeStore } from '@/store/useIdeStore';
 import type { EditorTheme, SupportedLanguage, WorkspaceFile } from '@/types';
@@ -78,6 +82,7 @@ export function IdeWorkspacePage() {
   const [showQuickSettings, setShowQuickSettings] = useState(false);
   const [mobileExplorerOpen, setMobileExplorerOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [rightPanel, setRightPanel] = useState<'none' | 'history' | 'ai'>('none');
 
   useEffect(() => {
     if (projectId) {
@@ -238,6 +243,30 @@ export function IdeWorkspacePage() {
             )}
           </div>
 
+          <Button
+            size="sm"
+            variant={rightPanel === 'history' ? 'default' : 'ghost'}
+            onClick={() =>
+              setRightPanel((p) => (p === 'history' ? 'none' : 'history'))
+            }
+            title="Version history"
+            aria-label="Version history"
+          >
+            <History className="h-3.5 w-3.5" />
+            <span className="hidden lg:inline">History</span>
+          </Button>
+
+          <Button
+            size="sm"
+            variant={rightPanel === 'ai' ? 'default' : 'ghost'}
+            onClick={() => setRightPanel((p) => (p === 'ai' ? 'none' : 'ai'))}
+            title="AI Code Assistant"
+            aria-label="AI Code Assistant"
+          >
+            <Bot className="h-3.5 w-3.5" />
+            <span className="hidden lg:inline">AI</span>
+          </Button>
+
           <Button size="sm" variant="secondary" onClick={() => setShareOpen(true)}>
             <Share2 className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Share</span>
@@ -310,9 +339,24 @@ export function IdeWorkspacePage() {
             wordWrap={user?.preferences?.wordWrap || false}
             minimap={user?.preferences?.minimap ?? true}
             onBindCollaboration={handleBindCollaboration}
+            onSaveSnapshot={() => setRightPanel('history')}
           />
           <TerminalPanel />
         </section>
+
+        <VersionHistoryPanel
+          open={rightPanel === 'history'}
+          onClose={() => setRightPanel('none')}
+          activeFile={activeFile || null}
+          canEdit={canEdit}
+          onRestored={() => emitTreeChanged('Restored file snapshot')}
+        />
+
+        <AiAssistantPanel
+          open={rightPanel === 'ai'}
+          onClose={() => setRightPanel('none')}
+          activeFile={activeFile || null}
+        />
       </div>
 
       <ShareWorkspaceModal

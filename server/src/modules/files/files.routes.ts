@@ -15,6 +15,12 @@ import {
   renameFileSchema,
   updateFileSchema,
 } from './files.validation.js';
+import {
+  createVersion,
+  getVersions,
+  restoreVersion,
+} from '../versions/versions.controller.js';
+import { createVersionSchema } from '../versions/versions.validation.js';
 
 export const projectFilesRouter = Router({ mergeParams: true });
 
@@ -44,3 +50,11 @@ filesRouter.patch(
   renameFileById
 );
 filesRouter.delete('/:id', requireAuth, deleteFileById);
+filesRouter.get('/:id/versions', optionalAuth, getVersions);
+filesRouter.post(
+  '/:id/versions',
+  requireAuth,
+  validate({ body: createVersionSchema }),
+  createVersion
+);
+filesRouter.post('/:id/versions/:versionId/restore', requireAuth, restoreVersion);

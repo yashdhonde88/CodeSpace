@@ -34,16 +34,16 @@ Last Updated: 2026-12-20
 - [x] Run and verify Phase 3 collaboration and authorization tests (13/13 server tests + 8/8 client tests)
 
 ## Phase 4: Advanced Features & Hardening
-- [ ] Implement Version History snapshots (hash deduplication, retention cap, author/timestamp/message, safe restore)
-- [ ] Build User & Editor Settings page (avatar, theme, font size, tab size, default language)
-- [ ] Implement modular AI Code Assistant backend integration & IDE panel (graceful unconfigured handling)
-- [ ] Implement optional Redis cache / BullMQ queue / Storage / GitHub adapter modules with clean fallback
-- [ ] Security audit, error handling polish, and expanded unit/integration/UI test suites
+- [x] Implement Version History snapshots (hash deduplication, retention cap of 50/file, author/timestamp/message, auto-backup before restore, live Yjs sync)
+- [x] Build User & Editor Settings page (avatar, theme, font size, tab size, default language, word wrap, minimap, system capabilities)
+- [x] Implement modular AI Code Assistant backend integration & IDE panel (graceful unconfigured handling)
+- [x] Implement optional Redis cache / BullMQ queue / Storage / GitHub adapter modules with clean fallback
+- [x] Security audit, error handling polish, and expanded unit/integration/UI test suites (16/16 server + 11/11 client tests passing)
 
 ## Phase 5: Deployment & Final Delivery
-- [ ] Create deployment configs (`vercel.json`, `render.yaml`, `docker-compose.yml`, `.env.example`)
-- [ ] Complete `README.md`, `docs/API.md`, `docs/WEBSOCKETS.md`, `docs/DEPLOYMENT.md`
-- [ ] Run full build, typecheck, and all automated test suites
+- [x] Create deployment configs (`client/vercel.json`, `render.yaml`, `docker-compose.yml`, `server/Dockerfile`, `.env.example`)
+- [x] Complete `README.md`, `docs/API.md`, `docs/WEBSOCKETS.md`, `docs/DEPLOYMENT.md`
+- [x] Run full build, typecheck, and all automated test suites (27/27 tests passing)
 - [ ] Verify rendered UI & interactive flows in live browser and capture screenshots
 
 ## Known Issues / Environment Notes

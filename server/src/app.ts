@@ -6,6 +6,7 @@ import morgan from 'morgan';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import { globalApiLimiter } from './middleware/rateLimit.middleware.js';
+import aiRoutes from './modules/ai/ai.routes.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import {
   invitationsRouter,
@@ -13,6 +14,7 @@ import {
 } from './modules/collaboration/collaboration.routes.js';
 import executionRoutes from './modules/execution/execution.routes.js';
 import { filesRouter, projectFilesRouter } from './modules/files/files.routes.js';
+import integrationsRoutes from './modules/integrations/integrations.routes.js';
 import projectsRoutes from './modules/projects/projects.routes.js';
 import templatesRoutes from './modules/templates/templates.routes.js';
 
@@ -78,6 +80,8 @@ export function createApp() {
   app.use('/api/v1/invitations', invitationsRouter);
   app.use('/api/v1/files', filesRouter);
   app.use('/api/v1/execute', executionRoutes);
+  app.use('/api/v1/ai', aiRoutes);
+  app.use('/api/v1/integrations', integrationsRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
