@@ -23,6 +23,8 @@ services:
         value: "true"
       - key: COOKIE_SAME_SITE
         value: none
+      - key: ONLINECOMPILER_API_KEY
+        sync: false
       - key: JUDGE0_API_URL
         sync: false
       - key: JUDGE0_API_KEY

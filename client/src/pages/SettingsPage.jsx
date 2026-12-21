@@ -189,9 +189,11 @@ export function SettingsPage() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="flex items-center justify-between rounded-lg bg-surface p-3 border border-border/70">
-                <span>Judge0 Sandbox</span>
+                <span>Code Execution Sandbox</span>
                 <Badge variant={capabilities.judge0?.configured ? 'success' : 'warning'}>
-                  {capabilities.judge0?.configured ? 'Configured' : 'Requires Env Key'}
+                  {capabilities.judge0?.configured
+                    ? `Configured (${capabilities.judge0?.provider || 'active'})`
+                    : 'Requires Env Key'}
                 </Badge>
               </div>
               <div className="flex items-center justify-between rounded-lg bg-surface p-3 border border-border/70">

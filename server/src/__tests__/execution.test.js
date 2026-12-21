@@ -20,8 +20,10 @@ async function setupUserAndProject(email) {
 }
 describe('Execution API (/api/v1/execute)', () => {
     const originalJudge0Url = env.JUDGE0_API_URL;
+    const originalOnlineCompilerKey = env.ONLINECOMPILER_API_KEY;
     afterEach(() => {
         env.JUDGE0_API_URL = originalJudge0Url;
+        env.ONLINECOMPILER_API_KEY = originalOnlineCompilerKey;
         vi.restoreAllMocks();
     });
     it('queues execution, polls Judge0 API, stores output, and returns history', async () => {
@@ -68,9 +70,10 @@ describe('Execution API (/api/v1/execute)', () => {
         expect(historyRes.status).toBe(200);
         expect(historyRes.body.data.executions).toHaveLength(1);
     });
-    it('reports clear configuration error without running code in Node when Judge0 is unconfigured', async () => {
+    it('reports clear configuration error without running code in Node when no runner is configured', async () => {
         const { token, projectId } = await setupUserAndProject('exec2@codespace.dev');
         env.JUDGE0_API_URL = '';
+        env.ONLINECOMPILER_API_KEY = '';
         const submitRes = await request(app)
             .post('/api/v1/execute')
             .set('Authorization', `Bearer ${token}`)
@@ -87,6 +90,61 @@ describe('Execution API (/api/v1/execute)', () => {
             .set('Authorization', `Bearer ${token}`);
         expect(statusRes.status).toBe(200);
         expect(statusRes.body.data.execution.status).toBe('error');
-        expect(statusRes.body.data.execution.error).toMatch(/Judge0/i);
+        expect(statusRes.body.data.execution.error).toMatch(/ONLINECOMPILER_API_KEY|JUDGE0_API_URL/i);
+    });
+
+    it('executes code via OnlineCompiler.io when ONLINECOMPILER_API_KEY is configured', async () => {
+        const { token, projectId } = await setupUserAndProject('exec3@codespace.dev');
+        env.JUDGE0_API_URL = '';
+        env.ONLINECOMPILER_API_KEY = 'mock-onlinecompiler-key';
+
+        const postSpy = vi.spyOn(axios, 'post').mockResolvedValueOnce({
+            data: {
+                output: 'Hello OnlineCompiler!\n',
+                error: '',
+                status: 'success',
+                exit_code: 0,
+                time: '0.031',
+                memory: '10240',
+            },
+        });
+
+        const submitRes = await request(app)
+            .post('/api/v1/execute')
+            .set('Authorization', `Bearer ${token}`)
+            .send({
+            projectId,
+            language: 'javascript',
+            sourceCode: 'console.log("Hello OnlineCompiler!");',
+            stdin: 'abc',
+        });
+
+        expect(submitRes.status).toBe(202);
+        const executionId = submitRes.body.data.execution._id;
+        await processExecutionJob(executionId);
+
+        expect(postSpy).toHaveBeenCalledWith(
+            'https://api.onlinecompiler.io/api/run-code-sync/',
+            expect.objectContaining({
+                compiler: 'nodejs-24',
+                code: 'console.log("Hello OnlineCompiler!");',
+                input: 'abc',
+            }),
+            expect.objectContaining({
+                headers: expect.objectContaining({
+                    Authorization: 'mock-onlinecompiler-key',
+                }),
+            })
+        );
+
+        const statusRes = await request(app)
+            .get(`/api/v1/execute/${executionId}`)
+            .set('Authorization', `Bearer ${token}`);
+
+        expect(statusRes.status).toBe(200);
+        expect(statusRes.body.data.execution.status).toBe('completed');
+        expect(statusRes.body.data.execution.output).toBe('Hello OnlineCompiler!\n');
+        expect(statusRes.body.data.execution.executionTime).toBe(0.031);
+        expect(statusRes.body.data.execution.memoryUsed).toBe(10240);
     });
 });

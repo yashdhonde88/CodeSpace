@@ -27,6 +27,8 @@ const envSchema = z.object({
     JUDGE0_API_KEY: z.string().optional().default(''),
     JUDGE0_API_HOST: z.string().optional().default('judge0-ce.p.rapidapi.com'),
     JUDGE0_AUTH_TOKEN: z.string().optional().default(''),
+    ONLINECOMPILER_API_KEY: z.string().optional().default(''),
+    ONLINECOMPILER_API_URL: z.string().optional().default('https://api.onlinecompiler.io'),
     GEMINI_API_KEY: z.string().optional().default(''),
     GEMINI_MODEL: z.string().optional().default('gemini-2.5-flash'),
     OPENAI_API_KEY: z.string().optional().default(''),

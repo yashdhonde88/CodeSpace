@@ -6,6 +6,12 @@ export const JUDGE0_LANGUAGE_MAP = {
     python: 71,
     cpp: 54,
 };
+export const ONLINECOMPILER_LANGUAGE_MAP = {
+    javascript: 'nodejs-24',
+    typescript: 'typescript-deno',
+    python: 'python-3.14',
+    cpp: 'g++-15-cpp20',
+};
 export const EXECUTION_LIMITS = {
     CPU_TIME_LIMIT_SEC: 5,
     WALL_TIME_LIMIT_SEC: 10,
@@ -15,8 +21,17 @@ export const EXECUTION_LIMITS = {
     POLL_INTERVAL_MS: 650,
     MAX_POLL_ATTEMPTS: 22,
 };
+export function getExecutionProvider() {
+    if (env.JUDGE0_API_URL && env.JUDGE0_API_URL.trim().length > 0) {
+        return 'judge0';
+    }
+    if (env.ONLINECOMPILER_API_KEY && env.ONLINECOMPILER_API_KEY.trim().length > 0) {
+        return 'onlinecompiler';
+    }
+    return null;
+}
 export function isJudge0Configured() {
-    return Boolean(env.JUDGE0_API_URL && env.JUDGE0_API_URL.trim().length > 0);
+    return getExecutionProvider() !== null;
 }
 export function truncateOutput(raw) {
     if (!raw)
@@ -68,23 +83,89 @@ function buildJudge0Headers() {
 function sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
-export async function runWithJudge0(params) {
-    const languageId = JUDGE0_LANGUAGE_MAP[params.language];
-    if (!languageId) {
+async function runWithOnlineCompiler(params) {
+    const compiler = ONLINECOMPILER_LANGUAGE_MAP[params.language];
+    if (!compiler) {
         return {
             status: 'error',
             output: '',
-            error: `Language "${params.language}" is not supported for Judge0 execution.`,
+            error: `Language "${params.language}" is not supported for execution.`,
             compileOutput: '',
             executionTime: null,
             memoryUsed: null,
         };
     }
-    if (!isJudge0Configured()) {
+    const baseUrl = (env.ONLINECOMPILER_API_URL || 'https://api.onlinecompiler.io').replace(/\/+$/, '');
+    try {
+        const res = await axios.post(`${baseUrl}/api/run-code-sync/`, {
+            compiler,
+            code: params.sourceCode,
+            input: params.stdin || '',
+            time_limit: EXECUTION_LIMITS.CPU_TIME_LIMIT_SEC,
+        }, {
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: env.ONLINECOMPILER_API_KEY.trim(),
+            },
+            timeout: 15000,
+        });
+        const data = res.data || {};
+        const stdout = truncateOutput(data.output || '');
+        const stderr = truncateOutput(data.error || '');
+        const parsedTime = data.time ? Number.parseFloat(String(data.time)) : null;
+        const parsedMemory = data.memory ? Number.parseInt(String(data.memory), 10) : null;
+        let status = 'completed';
+        if (data.exit_code === 124) {
+            status = 'timeout';
+        }
+        else if (data.status !== 'success' || (typeof data.exit_code === 'number' && data.exit_code !== 0)) {
+            status = 'runtime_error';
+        }
+        return {
+            status,
+            output: stdout,
+            error: stderr,
+            compileOutput: '',
+            executionTime: Number.isFinite(parsedTime) ? parsedTime : null,
+            memoryUsed: Number.isFinite(parsedMemory) ? parsedMemory : null,
+        };
+    }
+    catch (err) {
+        if (axios.isAxiosError(err) && err.response) {
+            const apiErr = err.response.data?.error || err.response.statusText || 'Execution API request failed';
+            return {
+                status: 'error',
+                output: '',
+                error: `OnlineCompiler error (${err.response.status}): ${apiErr}`,
+                compileOutput: '',
+                executionTime: null,
+                memoryUsed: null,
+            };
+        }
+        throw err;
+    }
+}
+export async function runWithJudge0(params) {
+    const provider = getExecutionProvider();
+    if (provider === 'onlinecompiler') {
+        return runWithOnlineCompiler(params);
+    }
+    const languageId = JUDGE0_LANGUAGE_MAP[params.language];
+    if (!languageId) {
         return {
             status: 'error',
             output: '',
-            error: 'Sandboxed execution service (Judge0) is not configured. Set JUDGE0_API_URL (and JUDGE0_API_KEY for RapidAPI) in server/.env to enable remote code execution.',
+            error: `Language "${params.language}" is not supported for execution.`,
+            compileOutput: '',
+            executionTime: null,
+            memoryUsed: null,
+        };
+    }
+    if (provider !== 'judge0') {
+        return {
+            status: 'error',
+            output: '',
+            error: 'Sandboxed execution service is not configured. Set ONLINECOMPILER_API_KEY or JUDGE0_API_URL on the server to enable remote code execution.',
             compileOutput: '',
             executionTime: null,
             memoryUsed: null,

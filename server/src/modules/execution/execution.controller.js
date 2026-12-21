@@ -6,10 +6,11 @@ import { Project } from '../../models/Project.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { sendSuccess } from '../../utils/ApiResponse.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
-import { isJudge0Configured, JUDGE0_LANGUAGE_MAP } from './judge0.service.js';
+import { getExecutionProvider, isJudge0Configured, JUDGE0_LANGUAGE_MAP } from './judge0.service.js';
 export const getExecutionConfig = asyncHandler(async (_req, res) => {
     sendSuccess(res, {
         configured: isJudge0Configured(),
+        provider: getExecutionProvider(),
         supportedLanguages: Object.keys(JUDGE0_LANGUAGE_MAP),
     });
 });
@@ -26,7 +27,7 @@ export const submitExecution = asyncHandler(async (req, res) => {
     await enqueueExecutionJob(execution._id.toString());
     sendSuccess(res, { execution }, 202, isJudge0Configured()
         ? 'Code execution queued'
-        : 'Execution queued (Judge0 URL not configured on server)');
+        : 'Execution queued (sandbox runner not configured on server)');
 });
 export const getExecutionById = asyncHandler(async (req, res) => {
     const { id } = req.params;

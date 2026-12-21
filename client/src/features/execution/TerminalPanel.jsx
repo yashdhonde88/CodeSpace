@@ -100,7 +100,7 @@ export function TerminalPanel() {
         <div className="flex items-center gap-2">
           {!judge0Configured && project?.language !== 'html' && (<span className="hidden md:inline-flex items-center gap-1 text-[11px] text-amber-300/90">
               <AlertTriangle className="h-3 w-3"/>
-              Judge0 env vars not set on server
+              Execution API key not set on server
             </span>)}
           {isExecuting && (<span className="inline-flex items-center gap-1.5 text-xs text-indigo-300">
               <Loader2 className="h-3.5 w-3.5 animate-spin"/>
